@@ -1,0 +1,73 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Skip when the API key secret is not set yet
+        id: guard
+        env:
+          HAS_KEY: ${{ secrets.MISTRAL_API_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "MISTRAL_API_KEY secret is not set; skipping deploy."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Mistral CLI
+        if: steps.guard.outputs.skip == 'false'
+        run: |
+          curl -fsSL https://mistral.ai/cli/install.sh | MISTRAL_INSTALL_BUN=0 MISTRAL_NO_MODIFY_PATH=1 bash
+          echo "$HOME/.mistral/bin" >> "$GITHUB_PATH"
+
+      - name: Deploy to Mistral Studio
+        if: steps.guard.outputs.skip == 'false'
+        env:
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+        run: |
+          set -uo pipefail
+          git config user.name "mistral-deploy-bot"
+          git config user.email "deploy@users.noreply.github.com"
+          printf '%s' "$MISTRAL_API_KEY" | mistral login --api-key -
+          mistral context show --json > context.json || true
+          ORG=$(jq -r '.organization.id // .organization.name // .organization // empty' context.json 2>/dev/null || true)
+          echo "organization: ${ORG:-<none>}"
+          set -e
+          if [ -n "$ORG" ]; then
+            mistral deploy --name crm-plataform --organization "$ORG" --json --yes || \
+            mistral deploy --name crm-plataform --json --yes
+          else
+            mistral deploy --name crm-plataform --json --yes
+          fi
+
+      - name: Record the result
+        if: always() && steps.guard.outputs.skip == 'false'
+        run: |
+          {
+            echo "## Deploy run"
+            echo "- Repo: $GITHUB_REPOSITORY"
+            echo "- Commit: $GITHUB_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
