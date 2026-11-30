@@ -4,6 +4,7 @@ version = "0.0.1"
 requires-python = ">=3.12,<3.15"
 dependencies = [
     "mistralai-capabilities-backend-fastapi==0.1.85",
+    "mistralai-capabilities-backend-workflows==0.1.85",
     "mistralai-capabilities-base-core==0.1.85",
     "mistralai-capabilities-deployment-apps==0.1.85",
 ]
@@ -44,6 +45,7 @@ default = true
 
 [tool.uv.sources]
 
+mistralai-capabilities-backend-workflows = { index = "pypi" }
 mistralai-capabilities-deployment-apps = { index = "pypi" }
 mistralai-capabilities-base-core = { index = "pypi" }
 mistralai-capabilities-backend-fastapi = { index = "pypi" }
@@ -55,12 +57,14 @@ mistralai-capabilities-backend-fastapi = { index = "pypi" }
 members = [
     "apps/*",
     "apps/api",
+    "apps/worker",
     "packages/py/*",
 ]
 # `apps/web` is the only non-Python app matched by `apps/*`.
 exclude = ["apps/web"]
 
 [tool.uv.exclude-newer-package]
+"mistralai-capabilities-backend-workflows" = false
 "mistralai-capabilities-deployment-apps" = false
 "mistralai-capabilities-base-core" = false
 "mistralai-capabilities-backend-fastapi" = false
