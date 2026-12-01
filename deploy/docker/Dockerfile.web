@@ -65,6 +65,18 @@ ENV NODE_ENV=production \
     VITE_API_URL=${VITE_API_URL}
 RUN bun x nx run web:build
 
+# Hot-reload dev target (used by compose.dev.yaml with the repo bind-mounted over
+# /app and node_modules kept as anonymous volumes). Runs the Vite dev server with
+# HMR, bound to 0.0.0.0 so the gateway can reach it.
+FROM deps AS dev
+ENV NODE_ENV=development \
+    HOST=0.0.0.0 \
+    PORT=3001
+WORKDIR /app/apps/web
+EXPOSE 3001
+CMD ["sh", "-c", "exec bun x vite dev --host 0.0.0.0 --port 3001"]
+
+# Production stage last so a plain `docker build` (Railway and friends) ships `runtime`, not `dev`.
 FROM node:26-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
@@ -82,14 +94,3 @@ WORKDIR /app/apps/web
 HEALTHCHECK --interval=10s --timeout=5s --retries=5 --start-period=15s \
     CMD node -e "fetch('http://127.0.0.1:3001/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", ".output/server/index.mjs"]
-
-# Hot-reload dev target (used by compose.dev.yaml with the repo bind-mounted over
-# /app and node_modules kept as anonymous volumes). Runs the Vite dev server with
-# HMR, bound to 0.0.0.0 so the gateway can reach it.
-FROM deps AS dev
-ENV NODE_ENV=development \
-    HOST=0.0.0.0 \
-    PORT=3001
-WORKDIR /app/apps/web
-EXPOSE 3001
-CMD ["sh", "-c", "exec bun x vite dev --host 0.0.0.0 --port 3001"]
