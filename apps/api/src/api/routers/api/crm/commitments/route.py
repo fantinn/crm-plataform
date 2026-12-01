@@ -5,12 +5,18 @@ from typing import Annotated
 from uuid import UUID
 
 from db.accessors import commitments as commitments_accessor
+from db.accessors import customers as customers_accessor
 from db.models.commitments import STATUSES
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.db_session import get_session
-from api.schemas import CommitmentList, CommitmentRead, CommitmentStatusUpdate
+from api.schemas import (
+    CommitmentCreate,
+    CommitmentList,
+    CommitmentRead,
+    CommitmentStatusUpdate,
+)
 
 router = APIRouter()
 
@@ -43,10 +49,40 @@ async def list_commitments(
         limit=limit,
         offset=offset,
     )
+    phones: dict[UUID, str] = {}
+    for row in rows:
+        if row.customer_id not in phones:
+            customer = await customers_accessor.get(session, row.customer_id)
+            phones[row.customer_id] = customer.phone if customer else ""
     return CommitmentList(
-        items=[CommitmentRead.model_validate(row) for row in rows],
+        items=[
+            CommitmentRead.model_validate(row).model_copy(
+                update={"customer_phone": phones.get(row.customer_id) or None}
+            )
+            for row in rows
+        ],
         total=total,
     )
+
+
+@router.post(
+    "", response_model=CommitmentRead, status_code=201, operation_id="create_commitment"
+)
+async def create_commitment(
+    session: SessionDep, payload: CommitmentCreate
+) -> CommitmentRead:
+    if await customers_accessor.get(session, payload.customer_id) is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    commitment = await commitments_accessor.create(
+        session,
+        customer_id=payload.customer_id,
+        description=payload.description,
+        promised_at=payload.promised_at,
+        origin="manual",
+    )
+    if commitment is None:
+        raise HTTPException(status_code=409, detail="Commitment already pending")
+    return CommitmentRead.model_validate(commitment)
 
 
 @router.patch(

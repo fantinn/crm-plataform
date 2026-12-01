@@ -129,6 +129,7 @@ export default defineConfig(async ({ mode }) => ({
   },
   server: {
     port: 3001,
+    allowedHosts: [".trycloudflare.com"],
   },
   resolve: {
     tsconfigPaths: true,

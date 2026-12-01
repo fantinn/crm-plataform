@@ -3,10 +3,12 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CustomerRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
     phone: str
     name: str | None = None
@@ -39,8 +41,11 @@ class CustomerList(BaseModel):
 
 
 class CommitmentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
     customer_id: UUID
+    customer_phone: str | None = None
     description: str
     promised_at: datetime
     status: str
@@ -51,6 +56,7 @@ class CommitmentRead(BaseModel):
 
 
 class CommitmentCreate(BaseModel):
+    customer_id: UUID
     description: str = Field(min_length=1)
     promised_at: datetime
 
@@ -65,6 +71,8 @@ class CommitmentList(BaseModel):
 
 
 class InteractionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
     direction: str
     text: str
@@ -72,6 +80,7 @@ class InteractionRead(BaseModel):
 
 
 class InteractionCreate(BaseModel):
+    customer_id: UUID
     text: str = Field(min_length=1)
     direction: str = Field(default="out", description="in or out")
 

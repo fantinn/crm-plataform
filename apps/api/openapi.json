@@ -1,6 +1,32 @@
 {
   "components": {
     "schemas": {
+      "CommitmentCreate": {
+        "properties": {
+          "customer_id": {
+            "format": "uuid",
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "description": {
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "promised_at": {
+            "format": "date-time",
+            "title": "Promised At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_id",
+          "description",
+          "promised_at"
+        ],
+        "title": "CommitmentCreate",
+        "type": "object"
+      },
       "CommitmentList": {
         "properties": {
           "items": {
@@ -33,6 +59,17 @@
             "format": "uuid",
             "title": "Customer Id",
             "type": "string"
+          },
+          "customer_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Phone"
           },
           "description": {
             "title": "Description",
@@ -503,6 +540,32 @@
         "title": "IngestAccepted",
         "type": "object"
       },
+      "InteractionCreate": {
+        "properties": {
+          "customer_id": {
+            "format": "uuid",
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "direction": {
+            "default": "out",
+            "description": "in or out",
+            "title": "Direction",
+            "type": "string"
+          },
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_id",
+          "text"
+        ],
+        "title": "InteractionCreate",
+        "type": "object"
+      },
       "InteractionRead": {
         "properties": {
           "direction": {
@@ -575,6 +638,13 @@
       },
       "WhatsAppMessageIn": {
         "properties": {
+          "direction": {
+            "default": "in",
+            "description": "in or out",
+            "pattern": "^(in|out)$",
+            "title": "Direction",
+            "type": "string"
+          },
           "from_name": {
             "anyOf": [
               {
@@ -752,6 +822,42 @@
           }
         },
         "summary": "List Commitments"
+      },
+      "post": {
+        "operationId": "create_commitment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitmentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitmentRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Commitment"
       }
     },
     "/api/commitments/{commitment_id}": {
@@ -1071,6 +1177,44 @@
           }
         },
         "summary": "Ingest Whatsapp Message"
+      }
+    },
+    "/api/interactions": {
+      "post": {
+        "operationId": "create_interaction",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InteractionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteractionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Interaction"
       }
     },
     "/api/summary": {

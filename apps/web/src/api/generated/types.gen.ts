@@ -5,6 +5,24 @@ export type ClientOptions = {
 };
 
 /**
+ * CommitmentCreate
+ */
+export type CommitmentCreate = {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Promised At
+     */
+    promised_at: string;
+};
+
+/**
  * CommitmentList
  */
 export type CommitmentList = {
@@ -30,6 +48,10 @@ export type CommitmentRead = {
      * Customer Id
      */
     customer_id: string;
+    /**
+     * Customer Phone
+     */
+    customer_phone?: string | null;
     /**
      * Description
      */
@@ -309,6 +331,26 @@ export type IngestAccepted = {
 };
 
 /**
+ * InteractionCreate
+ */
+export type InteractionCreate = {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Direction
+     *
+     * in or out
+     */
+    direction?: string;
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
  * InteractionRead
  */
 export type InteractionRead = {
@@ -362,6 +404,12 @@ export type ValidationError = {
  * WhatsAppMessageIn
  */
 export type WhatsAppMessageIn = {
+    /**
+     * Direction
+     *
+     * in or out
+     */
+    direction?: string;
     /**
      * From Name
      *
@@ -439,6 +487,31 @@ export type ListCommitmentsResponses = {
 };
 
 export type ListCommitmentsResponse = ListCommitmentsResponses[keyof ListCommitmentsResponses];
+
+export type CreateCommitmentData = {
+    body: CommitmentCreate;
+    path?: never;
+    query?: never;
+    url: '/api/commitments';
+};
+
+export type CreateCommitmentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateCommitmentError = CreateCommitmentErrors[keyof CreateCommitmentErrors];
+
+export type CreateCommitmentResponses = {
+    /**
+     * Successful Response
+     */
+    201: CommitmentRead;
+};
+
+export type CreateCommitmentResponse = CreateCommitmentResponses[keyof CreateCommitmentResponses];
 
 export type UpdateCommitmentStatusData = {
     body: CommitmentStatusUpdate;
@@ -639,6 +712,31 @@ export type IngestWhatsappMessageResponses = {
 };
 
 export type IngestWhatsappMessageResponse = IngestWhatsappMessageResponses[keyof IngestWhatsappMessageResponses];
+
+export type CreateInteractionData = {
+    body: InteractionCreate;
+    path?: never;
+    query?: never;
+    url: '/api/interactions';
+};
+
+export type CreateInteractionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateInteractionError = CreateInteractionErrors[keyof CreateInteractionErrors];
+
+export type CreateInteractionResponses = {
+    /**
+     * Successful Response
+     */
+    201: InteractionRead;
+};
+
+export type CreateInteractionResponse = CreateInteractionResponses[keyof CreateInteractionResponses];
 
 export type GetCrmSummaryData = {
     body?: never;

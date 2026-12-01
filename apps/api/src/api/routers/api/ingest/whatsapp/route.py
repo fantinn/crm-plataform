@@ -6,7 +6,7 @@ from uuid import UUID
 
 from db.accessors import customers as customers_accessor
 from db.accessors import interactions as interactions_accessor
-from db.models.interactions import INBOUND
+from db.models.interactions import INBOUND, OUTBOUND
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,6 +28,9 @@ class WhatsAppMessageIn(BaseModel):
         default=None, description="WhatsApp message id (idempotency)"
     )
     timestamp: datetime | None = None
+    direction: str = Field(
+        default="in", pattern="^(in|out)$", description="in or out"
+    )
 
 
 class IngestAccepted(BaseModel):
@@ -73,7 +76,7 @@ async def ingest_whatsapp_message(
     _, created = await interactions_accessor.add(
         session,
         customer_id=customer.id,
-        direction=INBOUND,
+        direction=INBOUND if payload.direction == "in" else OUTBOUND,
         text=payload.text,
         wa_message_id=payload.message_id,
         occurred_at=payload.timestamp,

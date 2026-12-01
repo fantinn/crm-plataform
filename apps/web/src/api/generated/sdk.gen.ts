@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateCustomerData, CreateCustomerErrors, CreateCustomerResponses, GetCrmSummaryData, GetCrmSummaryResponses, GetCustomerData, GetCustomerErrors, GetCustomerResponses, HealthData, HealthResponses, IngestWhatsappMessageData, IngestWhatsappMessageErrors, IngestWhatsappMessageResponses, ListCommitmentsData, ListCommitmentsErrors, ListCommitmentsResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, UpdateCommitmentStatusData, UpdateCommitmentStatusErrors, UpdateCommitmentStatusResponses, UpdateCustomerData, UpdateCustomerErrors, UpdateCustomerResponses } from './types.gen';
+import type { CreateCommitmentData, CreateCommitmentErrors, CreateCommitmentResponses, CreateCustomerData, CreateCustomerErrors, CreateCustomerResponses, CreateInteractionData, CreateInteractionErrors, CreateInteractionResponses, GetCrmSummaryData, GetCrmSummaryResponses, GetCustomerData, GetCustomerErrors, GetCustomerResponses, HealthData, HealthResponses, IngestWhatsappMessageData, IngestWhatsappMessageErrors, IngestWhatsappMessageResponses, ListCommitmentsData, ListCommitmentsErrors, ListCommitmentsResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, UpdateCommitmentStatusData, UpdateCommitmentStatusErrors, UpdateCommitmentStatusResponses, UpdateCustomerData, UpdateCustomerErrors, UpdateCustomerResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -22,6 +22,18 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
  * List Commitments
  */
 export const listCommitments = <ThrowOnError extends boolean = false>(options?: Options<ListCommitmentsData, ThrowOnError>): RequestResult<ListCommitmentsResponses, ListCommitmentsErrors, ThrowOnError> => (options?.client ?? client).get<ListCommitmentsResponses, ListCommitmentsErrors, ThrowOnError>({ url: '/api/commitments', ...options });
+
+/**
+ * Create Commitment
+ */
+export const createCommitment = <ThrowOnError extends boolean = false>(options: Options<CreateCommitmentData, ThrowOnError>): RequestResult<CreateCommitmentResponses, CreateCommitmentErrors, ThrowOnError> => (options.client ?? client).post<CreateCommitmentResponses, CreateCommitmentErrors, ThrowOnError>({
+    url: '/api/commitments',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Update Commitment Status
@@ -82,6 +94,18 @@ export const health = <ThrowOnError extends boolean = false>(options?: Options<H
  */
 export const ingestWhatsappMessage = <ThrowOnError extends boolean = false>(options: Options<IngestWhatsappMessageData, ThrowOnError>): RequestResult<IngestWhatsappMessageResponses, IngestWhatsappMessageErrors, ThrowOnError> => (options.client ?? client).post<IngestWhatsappMessageResponses, IngestWhatsappMessageErrors, ThrowOnError>({
     url: '/api/ingest/whatsapp',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Create Interaction
+ */
+export const createInteraction = <ThrowOnError extends boolean = false>(options: Options<CreateInteractionData, ThrowOnError>): RequestResult<CreateInteractionResponses, CreateInteractionErrors, ThrowOnError> => (options.client ?? client).post<CreateInteractionResponses, CreateInteractionErrors, ThrowOnError>({
+    url: '/api/interactions',
     ...options,
     headers: {
         'Content-Type': 'application/json',

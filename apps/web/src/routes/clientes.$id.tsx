@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import {
+  createCommitment,
   getCustomer,
   updateCommitmentStatus,
   updateCustomer,
@@ -17,10 +18,23 @@ import {
   formatDateTime,
 } from "../components/ui";
 
+const waLink = (phone: string) => {
+  const digits = phone.replace(/\D/g, "");
+  const withCountry =
+    digits.length >= 10 && digits.length <= 11 && !digits.startsWith("55")
+      ? `55${digits}`
+      : digits;
+  return `https://wa.me/${withCountry}`;
+};
+
 const CustomerPage = () => {
   const { id } = Route.useParams();
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ name: "", business_name: "", notes: "" });
+  const [commitmentForm, setCommitmentForm] = useState({
+    description: "",
+    promised_at: "",
+  });
 
   const customer = useQuery({
     queryKey: ["customer", id],
@@ -50,6 +64,23 @@ const CustomerPage = () => {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["customer", id] });
       void queryClient.invalidateQueries({ queryKey: ["customers"] });
+    },
+  });
+
+  const createCommitmentMutation = useMutation({
+    mutationFn: () =>
+      createCommitment({
+        body: {
+          customer_id: id,
+          description: commitmentForm.description,
+          promised_at: new Date(commitmentForm.promised_at).toISOString(),
+        },
+      }),
+    onSuccess: () => {
+      setCommitmentForm({ description: "", promised_at: "" });
+      void queryClient.invalidateQueries({ queryKey: ["customer", id] });
+      void queryClient.invalidateQueries({ queryKey: ["commitments"] });
+      void queryClient.invalidateQueries({ queryKey: ["summary"] });
     },
   });
 
@@ -86,6 +117,18 @@ const CustomerPage = () => {
               ]
                 .filter(Boolean)
                 .join(" · ")}
+              action={
+                customer.data.phone ? (
+                  <a
+                    href={waLink(customer.data.phone)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-lg border border-emerald-300 px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+                  >
+                    WhatsApp
+                  </a>
+                ) : undefined
+              }
             />
 
             <Card className="mb-6">
@@ -139,6 +182,48 @@ const CustomerPage = () => {
 
             <Card className="mb-6">
               <h2 className="mb-4 text-lg font-semibold text-slate-900">Compromissos</h2>
+              <form
+                className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto]"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  createCommitmentMutation.mutate();
+                }}
+              >
+                <input
+                  required
+                  value={commitmentForm.description}
+                  onChange={(event) =>
+                    setCommitmentForm({ ...commitmentForm, description: event.target.value })
+                  }
+                  placeholder="O que o cliente prometeu?"
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+                />
+                <input
+                  required
+                  type="datetime-local"
+                  value={commitmentForm.promised_at}
+                  onChange={(event) =>
+                    setCommitmentForm({ ...commitmentForm, promised_at: event.target.value })
+                  }
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={
+                    createCommitmentMutation.isPending ||
+                    !commitmentForm.description ||
+                    !commitmentForm.promised_at
+                  }
+                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+                >
+                  {createCommitmentMutation.isPending ? "Adicionando…" : "Adicionar"}
+                </button>
+                {createCommitmentMutation.isError ? (
+                  <div className="sm:col-span-3">
+                    <ErrorNote error={createCommitmentMutation.error} />
+                  </div>
+                ) : null}
+              </form>
               {customer.data.commitments.length === 0 ? (
                 <p className="text-sm text-slate-500">
                   Nenhum compromisso registrado. Quando o cliente promete algo na conversa, o

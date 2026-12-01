@@ -107,7 +107,7 @@ def create_app(*, hooks: FastAPIHooks | None = None) -> FastAPI:
     app.include_router(create_api_router("api.routers"))
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[http_env.cors_origin],
+        allow_origins=[origin.strip() for origin in http_env.cors_origin.split(",")],
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )

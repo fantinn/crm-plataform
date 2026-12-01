@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { listCommitments, updateCommitmentStatus } from "../api/generated/sdk.gen";
+import { createCommitment, listCommitments, listCustomers, updateCommitmentStatus } from "../api/generated/sdk.gen";
 import {
   Card,
   ErrorNote,
@@ -21,9 +21,20 @@ const FILTERS: { key: Filter; label: string; query: Record<string, unknown> }[] 
   { key: "done", label: "Concluídos", query: { status: "done" } },
 ];
 
+const waLink = (phone: string) => {
+  const digits = phone.replace(/\D/g, "");
+  const withCountry = digits.length <= 11 && !digits.startsWith("55") ? `55${digits}` : digits;
+  return `https://wa.me/${withCountry}`;
+};
+
 const CommitmentsPage = () => {
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<Filter>("pending");
+  const [commitmentForm, setCommitmentForm] = useState({
+    customer_id: "",
+    description: "",
+    promised_at: "",
+  });
 
   const activeFilter = FILTERS.find((entry) => entry.key === filter)!;
   const commitments = useQuery({
@@ -32,6 +43,27 @@ const CommitmentsPage = () => {
       listCommitments({
         query: { ...activeFilter.query, limit: 200 },
       }).then((r) => r.data!),
+  });
+
+  const customers = useQuery({
+    queryKey: ["customers"],
+    queryFn: () => listCustomers({ query: { limit: 200 } }).then((r) => r.data!),
+  });
+
+  const createCommitmentMutation = useMutation({
+    mutationFn: () =>
+      createCommitment({
+        body: {
+          customer_id: commitmentForm.customer_id,
+          description: commitmentForm.description,
+          promised_at: new Date(commitmentForm.promised_at).toISOString(),
+        },
+      }),
+    onSuccess: () => {
+      setCommitmentForm({ customer_id: "", description: "", promised_at: "" });
+      void queryClient.invalidateQueries({ queryKey: ["commitments"] });
+      void queryClient.invalidateQueries({ queryKey: ["summary"] });
+    },
   });
 
   const setCommitmentStatus = useMutation({
@@ -69,6 +101,68 @@ const CommitmentsPage = () => {
           ))}
         </div>
 
+        <Card className="mb-6">
+          <h2 className="mb-4 text-lg font-semibold text-slate-900">Novo compromisso</h2>
+          <form
+            className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto]"
+            onSubmit={(event) => {
+              event.preventDefault();
+              createCommitmentMutation.mutate();
+            }}
+          >
+            <select
+              required
+              value={commitmentForm.customer_id}
+              onChange={(event) =>
+                setCommitmentForm({ ...commitmentForm, customer_id: event.target.value })
+              }
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            >
+              <option value="">Selecione o cliente…</option>
+              {(customers.data?.items ?? []).map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.name ?? customer.business_name ?? customer.phone}
+                </option>
+              ))}
+            </select>
+            <input
+              required
+              value={commitmentForm.description}
+              onChange={(event) =>
+                setCommitmentForm({ ...commitmentForm, description: event.target.value })
+              }
+              placeholder="O que o cliente prometeu?"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            />
+            <input
+              required
+              type="datetime-local"
+              value={commitmentForm.promised_at}
+              onChange={(event) =>
+                setCommitmentForm({ ...commitmentForm, promised_at: event.target.value })
+              }
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={
+                createCommitmentMutation.isPending ||
+                !commitmentForm.customer_id ||
+                !commitmentForm.description ||
+                !commitmentForm.promised_at
+              }
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+            >
+              {createCommitmentMutation.isPending ? "Adicionando…" : "Adicionar"}
+            </button>
+            {createCommitmentMutation.isError ? (
+              <div className="sm:col-span-4">
+                <ErrorNote error={createCommitmentMutation.error} />
+              </div>
+            ) : null}
+          </form>
+        </Card>
+
         {commitments.isLoading ? (
           <Spinner />
         ) : commitments.isError ? (
@@ -93,6 +187,19 @@ const CommitmentsPage = () => {
                       >
                         ver cliente
                       </Link>
+                      {commitment.customer_phone ? (
+                        <>
+                          {" · "}
+                          <a
+                            href={waLink(commitment.customer_phone)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-emerald-700 hover:underline"
+                          >
+                            WhatsApp
+                          </a>
+                        </>
+                      ) : null}
                     </p>
                   </div>
                   <StatusBadge status={commitment.status} />
